@@ -128,7 +128,13 @@ jobs:
         if: matrix.mpi-provider == 'SYSTEM_MPI'
         run: |
           sudo apt-get update
-          sudo apt-get install -y openmpi-bin libopenmpi-dev
+          sudo apt-get install -y openmpi-bin \
+                                  libopenmpi-dev \
+                                  libocct-foundation-dev \
+                                  libocct-modeling-algorithms-dev \
+                                  libocct-modeling-data-dev \
+                                  occt-misc \
+                                  libtbb-dev
 
       - name: Install t8code
         if: matrix.mpi-provider == 'SYSTEM_MPI' && steps.cache-t8code.outputs.cache-hit != 'true'
@@ -153,6 +159,7 @@ jobs:
               -DT8CODE_BUILD_BENCHMARKS=OFF \
               -DT8CODE_ENABLE_MPI=ON \
               -DT8CODE_BUILD_FORTRAN_INTERFACE=ON \
+              -DT8CODE_ENABLE_OCC=ON \
               ../T8CODE-${T8CODE_RELEASE}-Source
           make -j 2
           make install

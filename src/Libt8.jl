@@ -3235,9 +3235,6 @@ function sc_recycle_array_remove(rec_array, position)
                                          position::Csize_t)::Ptr{Cvoid}
 end
 
-"""Call this after including all headers"""
-mutable struct t8_extern_c_hack_1 end
-
 """A type for holding process ids."""
 const t8_procidx_t = Cint
 
@@ -3404,9 +3401,6 @@ function t8_sc_array_index_locidx(array, index)
     @ccall libt8.t8_sc_array_index_locidx(array::Ptr{sc_array_t},
                                           index::t8_locidx_t)::Ptr{Cvoid}
 end
-
-"""Call this at the end of a header file to match [`T8_EXTERN_C_BEGIN`](@ref) ()."""
-mutable struct t8_extern_c_hack_2 end
 
 """
     sc_shmem_type_t

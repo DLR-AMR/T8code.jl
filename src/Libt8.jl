@@ -74,8 +74,6 @@ const P4EST_QMAXLEVEL = 29
 """
     sc_extern_c_hack_1()
 
-We want to export the whole implementation to be callable from "C".
-
 ### Prototype
 ```c
 SC_EXTERN_C_BEGIN;
@@ -3237,6 +3235,9 @@ function sc_recycle_array_remove(rec_array, position)
                                          position::Csize_t)::Ptr{Cvoid}
 end
 
+"""Call this after including all headers"""
+mutable struct t8_extern_c_hack_1 end
+
 """A type for holding process ids."""
 const t8_procidx_t = Cint
 
@@ -3403,6 +3404,9 @@ function t8_sc_array_index_locidx(array, index)
     @ccall libt8.t8_sc_array_index_locidx(array::Ptr{sc_array_t},
                                           index::t8_locidx_t)::Ptr{Cvoid}
 end
+
+"""Call this at the end of a header file to match [`T8_EXTERN_C_BEGIN`](@ref) ()."""
+mutable struct t8_extern_c_hack_2 end
 
 """
     sc_shmem_type_t
@@ -7130,9 +7134,27 @@ function t8_cmesh_set_boundary_conditions(cmesh, gtreeid, boundary_conditions, l
 end
 
 """
+    t8_cmesh_has_boundary_conditions(cmesh)
+
+Indicates if a cmesh has boundary conditions. If this is true, t8_cmesh_get_boundary_conditions and t8_cmesh_get_boundary_condition are safe to use. The cmesh has to be committed.
+
+# Arguments
+* `cmesh`:\\[in\\] The cmesh to query.
+# Returns
+True if the cmesh has boundary conditions. False otherwise.
+### Prototype
+```c
+int t8_cmesh_has_boundary_conditions (t8_cmesh_t cmesh);
+```
+"""
+function t8_cmesh_has_boundary_conditions(cmesh)
+    @ccall libt8.t8_cmesh_has_boundary_conditions(cmesh::t8_cmesh_t)::Cint
+end
+
+"""
     t8_cmesh_get_boundary_conditions(cmesh, ltreeid, boundary_conditions, length)
 
-Retrieves the boundary conditions of a cmesh cell.
+Retrieves the boundary conditions of a cmesh cell. Will abort if the cmesh does not have boundary conditions. When in doubt use t8_cmesh_has_boundary_conditions beforehand. The cmesh has to be committed.
 
 !!! note
 
@@ -7157,7 +7179,7 @@ end
 """
     t8_cmesh_get_boundary_condition(cmesh, ltreeid, face, boundary_condition)
 
-Retrieves the boundary condition of one face of a cmesh cell. Retrieving all boundary conditions at once via t8_cmesh_get_boundary_conditions() will be faster.
+Retrieves the boundary condition of one face of a cmesh cell. Retrieving all boundary conditions at once via t8_cmesh_get_boundary_conditions() will be faster. Will abort if the cmesh does not have boundary conditions. When in doubt use t8_cmesh_has_boundary_conditions beforehand. The cmesh has to be committed.
 
 !!! note
 
@@ -11676,6 +11698,17 @@ const t8_cmesh_vertex_connectivity_c = Ptr{t8_cmesh_vertex_connectivity}
 """
     t8_cmesh_set_global_vertices_of_tree(cmesh, global_tree, global_tree_vertices, num_vertices)
 
+Set all global vertex ids of a local tree.
+
+!!! note
+
+    *cmesh* must not be committed.
+
+# Arguments
+* `cmesh`:\\[in\\] The considered cmesh
+* `global_tree`:\\[in\\] A global tree id of *cmesh*
+* `global_tree_vertices`:\\[in\\] The ids of the global vertices in order of *local_tree*'s vertices.
+* `num_vertices`:\\[in\\] Must match the number of vertices of *local_tree*
 ### Prototype
 ```c
 void t8_cmesh_set_global_vertices_of_tree (const t8_cmesh_t cmesh, const t8_gloidx_t global_tree, const t8_gloidx_t *global_tree_vertices, const int num_vertices);
@@ -11683,83 +11716,134 @@ void t8_cmesh_set_global_vertices_of_tree (const t8_cmesh_t cmesh, const t8_gloi
 """
 function t8_cmesh_set_global_vertices_of_tree(cmesh, global_tree, global_tree_vertices,
                                               num_vertices)
-    @ccall libt8.t8_cmesh_set_global_vertices_of_tree(cmesh::Cint, global_tree::Cint,
-                                                      global_tree_vertices::Ptr{Cint},
+    @ccall libt8.t8_cmesh_set_global_vertices_of_tree(cmesh::t8_cmesh_t,
+                                                      global_tree::t8_gloidx_t,
+                                                      global_tree_vertices::Ptr{t8_gloidx_t},
                                                       num_vertices::Cint)::Cvoid
 end
 
 """
     t8_cmesh_get_num_global_vertices(cmesh)
 
+Return the total number of global vertices of a cmesh (across all processes).
+
+!!! note
+
+    *cmesh* must be committed.
+
+# Returns
+The total number of global vertices of *cmesh*.
 ### Prototype
 ```c
 t8_gloidx_t t8_cmesh_get_num_global_vertices (const t8_cmesh_t cmesh);
 ```
 """
 function t8_cmesh_get_num_global_vertices(cmesh)
-    @ccall libt8.t8_cmesh_get_num_global_vertices(cmesh::Cint)::Cint
+    @ccall libt8.t8_cmesh_get_num_global_vertices(cmesh::t8_cmesh_t)::t8_gloidx_t
 end
 
 """
     t8_cmesh_get_num_local_vertices(cmesh)
 
+Return the number of process local global vertices of a cmesh.
+
+!!! note
+
+    *cmesh* must be committed.
+
+# Returns
+The number of process local global vertices of *cmesh*.
 ### Prototype
 ```c
 t8_locidx_t t8_cmesh_get_num_local_vertices (const t8_cmesh_t cmesh);
 ```
 """
 function t8_cmesh_get_num_local_vertices(cmesh)
-    @ccall libt8.t8_cmesh_get_num_local_vertices(cmesh::Cint)::Cint
+    @ccall libt8.t8_cmesh_get_num_local_vertices(cmesh::t8_cmesh_t)::t8_locidx_t
 end
 
 """
     t8_cmesh_get_global_vertices_of_tree(cmesh, local_tree, num_vertices)
 
+Get the global vertex indices of a tree in its local vertex order.
+
+# Arguments
+* `cmesh`:\\[in\\] A committed cmesh.
+* `local_tree`:\\[in\\] A local tree in *cmesh*.
+* `num_vertices`:\\[out\\] The number of vertices of *local_tree*, if not null
+# Returns
+The global vertices of *local_tree*
 ### Prototype
 ```c
 const t8_gloidx_t * t8_cmesh_get_global_vertices_of_tree (const t8_cmesh_t cmesh, const t8_locidx_t local_tree, int *num_vertices);
 ```
 """
 function t8_cmesh_get_global_vertices_of_tree(cmesh, local_tree, num_vertices)
-    @ccall libt8.t8_cmesh_get_global_vertices_of_tree(cmesh::Cint, local_tree::Cint,
-                                                      num_vertices::Ptr{Cint})::Ptr{Cint}
+    @ccall libt8.t8_cmesh_get_global_vertices_of_tree(cmesh::t8_cmesh_t,
+                                                      local_tree::t8_locidx_t,
+                                                      num_vertices::Ptr{Cint})::Ptr{t8_gloidx_t}
 end
 
 """
     t8_cmesh_get_global_vertex_of_tree(cmesh, local_tree, local_tree_vertex)
 
+Get a single global vertex index of a local tree's local vertex.
+
+# Arguments
+* `cmesh`:\\[in\\] A committed cmesh.
+* `local_tree`:\\[in\\] A local tree in *cmesh*.
+* `local_tree_vertex`:\\[in\\] A local vertex of *local_tree*
+# Returns
+The global vertex matching *local_tree_vertex* of *local_tree*.
 ### Prototype
 ```c
 t8_gloidx_t t8_cmesh_get_global_vertex_of_tree (const t8_cmesh_t cmesh, const t8_locidx_t local_tree, const int local_tree_vertex);
 ```
 """
 function t8_cmesh_get_global_vertex_of_tree(cmesh, local_tree, local_tree_vertex)
-    @ccall libt8.t8_cmesh_get_global_vertex_of_tree(cmesh::Cint, local_tree::Cint,
-                                                    local_tree_vertex::Cint)::Cint
+    @ccall libt8.t8_cmesh_get_global_vertex_of_tree(cmesh::t8_cmesh_t,
+                                                    local_tree::t8_locidx_t,
+                                                    local_tree_vertex::Cint)::t8_gloidx_t
 end
 
 """
     t8_cmesh_get_num_trees_at_vertex(cmesh, global_vertex)
 
+Get the number of global trees a global vertex is connected to.
+
+!!! note
+
+    if a tree is contained multiple times it is counted as multiple entries. Example: For a quad where all 4 vertices map to a single global vertex this function will return 4.
+
+# Arguments
+* `cmesh`:\\[in\\] A committed cmesh.
+* `global_vertex`:\\[in\\] The global id of a vertex in the cmesh.
 ### Prototype
 ```c
 int t8_cmesh_get_num_trees_at_vertex (const t8_cmesh_t cmesh, t8_gloidx_t global_vertex);
 ```
 """
 function t8_cmesh_get_num_trees_at_vertex(cmesh, global_vertex)
-    @ccall libt8.t8_cmesh_get_num_trees_at_vertex(cmesh::Cint, global_vertex::Cint)::Cint
+    @ccall libt8.t8_cmesh_get_num_trees_at_vertex(cmesh::t8_cmesh_t,
+                                                  global_vertex::t8_gloidx_t)::Cint
 end
 
 """
     t8_cmesh_uses_vertex_connectivity(cmesh)
 
+Check whether a given cmesh uses the vertex connectivity feature.
+
+# Arguments
+* `cmesh`:\\[in\\] A committed cmesh.
+# Returns
+Nonzero if the *cmesh* uses the vertex connectivity feature, zero if not.
 ### Prototype
 ```c
 int t8_cmesh_uses_vertex_connectivity (const t8_cmesh_t cmesh);
 ```
 """
 function t8_cmesh_uses_vertex_connectivity(cmesh)
-    @ccall libt8.t8_cmesh_uses_vertex_connectivity(cmesh::Cint)::Cint
+    @ccall libt8.t8_cmesh_uses_vertex_connectivity(cmesh::t8_cmesh_t)::Cint
 end
 
 """
@@ -13049,6 +13133,28 @@ t8_locidx_t t8_forest_get_num_ghosts (const t8_forest_t forest);
 """
 function t8_forest_get_num_ghosts(forest)
     @ccall libt8.t8_forest_get_num_ghosts(forest::t8_forest_t)::t8_locidx_t
+end
+
+"""
+    t8_forest_has_ghosts(forest)
+
+Query whether a ghost layer was constructed for a forest. Unlike checking [`t8_forest_get_num_ghosts`](@ref) () > 0, this is also true on processes without local elements (and thus without ghosts). And returns the same value for all processes.
+
+!!! note
+
+    On a single process no ghost layer is constructed, so this returns 0.
+
+# Arguments
+* `forest`:\\[in\\] The forest. Must be committed.
+# Returns
+Non-zero if the forest has a ghost structure, 0 otherwise.
+### Prototype
+```c
+int t8_forest_has_ghosts (const t8_forest_t forest);
+```
+"""
+function t8_forest_has_ghosts(forest)
+    @ccall libt8.t8_forest_has_ghosts(forest::t8_forest_t)::Cint
 end
 
 """
@@ -15569,6 +15675,24 @@ function t8_forest_write_vtk(forest, fileprefix)
 end
 
 """
+    t8_forest_has_boundary_conditions(forest)
+
+Indicates if a forest has boundary conditions. If this is true, t8_forest_get_boundary_conditions and t8_forest_get_boundary_condition are safe to use. The forest has to be committed.
+
+# Arguments
+* `forest`:\\[in\\] The forest to query.
+# Returns
+True if the forest has boundary conditions. False otherwise.
+### Prototype
+```c
+int t8_forest_has_boundary_conditions (t8_forest_t forest);
+```
+"""
+function t8_forest_has_boundary_conditions(forest)
+    @ccall libt8.t8_forest_has_boundary_conditions(forest::t8_forest_t)::Cint
+end
+
+"""
     t8_forest_get_boundary_conditions(forest, ltreeid, element, boundary_conditions, length)
 
 Retrieves the boundary conditions of a forest element. C version of this function.
@@ -16507,6 +16631,12 @@ const t8_forest_search_c_wrapper = Ptr{t8_forest_c_search}
 """
     t8_forest_init_search(search, element_callback, forest)
 
+Initialize the forest search context
+
+# Arguments
+* `search`:\\[in,out\\] the search context to initialize
+* `element_callback`:\\[in\\] the callback function that checks the search criterion on an element
+* `forest`:\\[in\\] the forest on which the search is performed
 ### Prototype
 ```c
 void t8_forest_init_search (t8_forest_search_c_wrapper search, t8_search_element_callback_c_wrapper element_callback, const t8_forest_t forest);
@@ -16521,6 +16651,11 @@ end
 """
     t8_forest_search_update_forest(search, forest)
 
+Update the forest on which the search is performed
+
+# Arguments
+* `search`:\\[in,out\\] the search context to update
+* `forest`:\\[in\\] the new forest to use
 ### Prototype
 ```c
 void t8_forest_search_update_forest (t8_forest_search_c_wrapper search, const t8_forest_t forest);
@@ -16589,6 +16724,15 @@ const t8_forest_search_with_queries_c_wrapper = Ptr{t8_forest_search_with_querie
 """
     t8_forest_init_search_with_queries(search_with_queries, element_callback, queries_callback, queries, num_queries, forest)
 
+Initialize the forest search with queries context
+
+# Arguments
+* `search_with_queries`:\\[in,out\\] the search with queries context to initialize
+* `element_callback`:\\[in\\] the callback function that checks the search criterion on an element
+* `queries_callback`:\\[in\\] the callback function that checks the queries on an element
+* `queries`:\\[in\\] a pointer to an array of queries
+* `num_queries`:\\[in\\] the number of queries in the array
+* `forest`:\\[in\\] the forest on which the search is performed
 ### Prototype
 ```c
 void t8_forest_init_search_with_queries (t8_forest_search_with_queries_c_wrapper search_with_queries, t8_search_element_callback_c_wrapper element_callback, t8_search_queries_callback_c_wrapper queries_callback, void **queries, const size_t num_queries, const t8_forest_t forest);
@@ -16607,6 +16751,11 @@ end
 """
     t8_forest_search_with_queries_update_forest(search_with_queries, forest)
 
+Update the forest on which the search with queries is performed
+
+# Arguments
+* `search_with_queries`:\\[in,out\\] the search with queries context to update
+* `forest`:\\[in\\] the new forest to use
 ### Prototype
 ```c
 void t8_forest_search_with_queries_update_forest (t8_forest_search_with_queries_c_wrapper search_with_queries, const t8_forest_t forest);
@@ -16696,6 +16845,15 @@ const t8_forest_search_with_batched_queries_c_wrapper = Ptr{t8_forest_search_wit
 """
     t8_forest_init_search_with_batched_queries(search_with_queries, element_callback, queries_callback, queries, num_queries, forest)
 
+Initialize the forest search with batched queries context
+
+# Arguments
+* `search_with_queries`:\\[in,out\\] the search with batched queries context to initialize
+* `element_callback`:\\[in\\] the callback function that checks the search criterion on an element
+* `queries_callback`:\\[in\\] the callback function that checks the batched queries on an element
+* `queries`:\\[in\\] a pointer to an array of queries
+* `num_queries`:\\[in\\] the number of queries in the array
+* `forest`:\\[in\\] the forest on which the search is performed
 ### Prototype
 ```c
 void t8_forest_init_search_with_batched_queries (t8_forest_search_with_batched_queries_c_wrapper search_with_queries, t8_search_element_callback_c_wrapper element_callback, t8_search_batched_queries_callback_c_wrapper queries_callback, void **queries, const size_t num_queries, const t8_forest_t forest);
@@ -16715,6 +16873,11 @@ end
 """
     t8_forest_search_with_batched_queries_update_forest(search_with_queries, forest)
 
+Update the forest on which the search with batched queries is performed
+
+# Arguments
+* `search_with_queries`:\\[in,out\\] the search with batched queries context to update
+* `forest`:\\[in\\] the new forest to use
 ### Prototype
 ```c
 void t8_forest_search_with_batched_queries_update_forest ( t8_forest_search_with_batched_queries_c_wrapper search_with_queries, const t8_forest_t forest);
@@ -16835,6 +16998,14 @@ end
 """
     t8_geom_compute_linear_geometry(tree_class, tree_vertices, ref_coords, num_coords, out_coords)
 
+Compute the linear geometry of a tree at a given reference coordinate.
+
+# Arguments
+* `tree_class`:\\[in\\] The eclass of the tree.
+* `tree_vertices`:\\[in\\] Array with the tree vertex coordinates.
+* `ref_coords`:\\[in\\] The reference coordinates of the point.
+* `num_coords`:\\[in\\] Number of points to evaluate.
+* `out_coords`:\\[out\\] The output coordinates.
 ### Prototype
 ```c
 void t8_geom_compute_linear_geometry (t8_eclass_t tree_class, const double *tree_vertices, const double *ref_coords, const size_t num_coords, double *out_coords);
@@ -16842,7 +17013,7 @@ void t8_geom_compute_linear_geometry (t8_eclass_t tree_class, const double *tree
 """
 function t8_geom_compute_linear_geometry(tree_class, tree_vertices, ref_coords, num_coords,
                                          out_coords)
-    @ccall libt8.t8_geom_compute_linear_geometry(tree_class::Cint,
+    @ccall libt8.t8_geom_compute_linear_geometry(tree_class::t8_eclass_t,
                                                  tree_vertices::Ptr{Cdouble},
                                                  ref_coords::Ptr{Cdouble},
                                                  num_coords::Csize_t,
@@ -16852,6 +17023,14 @@ end
 """
     t8_geom_compute_linear_axis_aligned_geometry(tree_class, tree_vertices, ref_coords, num_coords, out_coords)
 
+Compute the linear, axis-aligned geometry of a tree at a given reference coordinate. This function is faster than t8_geom_compute_linear_geometry, but only works for axis-aligned trees of T8_ECLASS_LINE, T8_ECLASS_QUAD and T8_ECLASS_HEX.
+
+# Arguments
+* `tree_class`:\\[in\\] The eclass of the tree.
+* `tree_vertices`:\\[in\\] Array with the tree vertex coordinates.
+* `ref_coords`:\\[in\\] The reference coordinates of the point.
+* `num_coords`:\\[in\\] Number of points to evaluate.
+* `out_coords`:\\[out\\] The output coordinates.
 ### Prototype
 ```c
 void t8_geom_compute_linear_axis_aligned_geometry (t8_eclass_t tree_class, const double *tree_vertices, const double *ref_coords, const size_t num_coords, double *out_coords);
@@ -16859,7 +17038,7 @@ void t8_geom_compute_linear_axis_aligned_geometry (t8_eclass_t tree_class, const
 """
 function t8_geom_compute_linear_axis_aligned_geometry(tree_class, tree_vertices, ref_coords,
                                                       num_coords, out_coords)
-    @ccall libt8.t8_geom_compute_linear_axis_aligned_geometry(tree_class::Cint,
+    @ccall libt8.t8_geom_compute_linear_axis_aligned_geometry(tree_class::t8_eclass_t,
                                                               tree_vertices::Ptr{Cdouble},
                                                               ref_coords::Ptr{Cdouble},
                                                               num_coords::Csize_t,
@@ -16919,6 +17098,14 @@ end
 """
     t8_geom_get_face_vertices(tree_class, tree_vertices, face_index, dim, face_vertices)
 
+Copies the vertex coordinates of a tree face in zorder into a separate array.
+
+# Arguments
+* `tree_class`:\\[in\\] The eclass of the tree.
+* `tree_vertices`:\\[in\\] Array with the tree vertex coordinates.
+* `face_index`:\\[in\\] Index of the face, which vertices should be copied.
+* `dim`:\\[in\\] The dimension of the face vertices.
+* `face_vertices`:\\[out\\] Coordinates of the face vertices in zorder.
 ### Prototype
 ```c
 void t8_geom_get_face_vertices (t8_eclass_t tree_class, const double *tree_vertices, int face_index, int dim, double *face_vertices);
@@ -16926,14 +17113,22 @@ void t8_geom_get_face_vertices (t8_eclass_t tree_class, const double *tree_verti
 """
 function t8_geom_get_face_vertices(tree_class, tree_vertices, face_index, dim,
                                    face_vertices)
-    @ccall libt8.t8_geom_get_face_vertices(tree_class::Cint, tree_vertices::Ptr{Cdouble},
-                                           face_index::Cint, dim::Cint,
-                                           face_vertices::Ptr{Cdouble})::Cvoid
+    @ccall libt8.t8_geom_get_face_vertices(tree_class::t8_eclass_t,
+                                           tree_vertices::Ptr{Cdouble}, face_index::Cint,
+                                           dim::Cint, face_vertices::Ptr{Cdouble})::Cvoid
 end
 
 """
     t8_geom_get_edge_vertices(tree_class, tree_vertices, edge_index, dim, edge_vertices)
 
+Copies the vertex coordinates of a tree edge in zorder into a separate array.
+
+# Arguments
+* `tree_class`:\\[in\\] The eclass of the tree.
+* `tree_vertices`:\\[in\\] Array with the tree vertex coordinates.
+* `edge_index`:\\[in\\] Index of the edge, which vertices should be copied.
+* `dim`:\\[in\\] The dimension of the edge vertices.
+* `edge_vertices`:\\[out\\] Coordinates of the edge vertices in zorder.
 ### Prototype
 ```c
 void t8_geom_get_edge_vertices (t8_eclass_t tree_class, const double *tree_vertices, int edge_index, int dim, double *edge_vertices);
@@ -16941,9 +17136,9 @@ void t8_geom_get_edge_vertices (t8_eclass_t tree_class, const double *tree_verti
 """
 function t8_geom_get_edge_vertices(tree_class, tree_vertices, edge_index, dim,
                                    edge_vertices)
-    @ccall libt8.t8_geom_get_edge_vertices(tree_class::Cint, tree_vertices::Ptr{Cdouble},
-                                           edge_index::Cint, dim::Cint,
-                                           edge_vertices::Ptr{Cdouble})::Cvoid
+    @ccall libt8.t8_geom_get_edge_vertices(tree_class::t8_eclass_t,
+                                           tree_vertices::Ptr{Cdouble}, edge_index::Cint,
+                                           dim::Cint, edge_vertices::Ptr{Cdouble})::Cvoid
 end
 
 """
@@ -17336,6 +17531,68 @@ function t8_geom_load_tree_data_vertices(cmesh, gtreeid, user_data)
 end
 
 """
+    t8_cmesh_set_tree_vertices(cmesh, gtree_id, vertices, num_vertices)
+
+Set the vertex coordinates of a tree in the cmesh. This is currently inefficient, since the vertices are duplicated for each tree. Eventually this function will be replaced by a more efficient one. It is not allowed to call this function after t8_cmesh_commit. The eclass of the tree has to be set before calling this function.
+
+# Arguments
+* `cmesh`:\\[in,out\\] The cmesh to be updated.
+* `gtree_id`:\\[in\\] The global number of the tree.
+* `vertices`:\\[in\\] An array of 3 doubles per tree vertex.
+* `num_vertices`:\\[in\\] The number of verticess in *vertices*. Must match the number of corners of the tree.
+### Prototype
+```c
+void t8_cmesh_set_tree_vertices (t8_cmesh_t cmesh, const t8_gloidx_t gtree_id, const double *vertices, const int num_vertices);
+```
+"""
+function t8_cmesh_set_tree_vertices(cmesh, gtree_id, vertices, num_vertices)
+    @ccall libt8.t8_cmesh_set_tree_vertices(cmesh::t8_cmesh_t, gtree_id::t8_gloidx_t,
+                                            vertices::Ptr{Cdouble},
+                                            num_vertices::Cint)::Cvoid
+end
+
+mutable struct t8_geometry_cad end
+
+"""This typedef holds virtual functions for a particular geometry. We need it so that we can use [`t8_geometry_cad_c`](@ref) pointers in .c files without them seeing the actual C++ code (and then not compiling)"""
+const t8_geometry_cad_c = t8_geometry_cad
+
+"""
+    t8_geometry_cad_new(fileprefix, name_in)
+
+Create a new cad geometry with a given dimension. The geometry is currently viable with quad/hex and triangle trees. Tets will be supported soon. The geometry uses as many vertices as the tree type has, as well as additional geometry information, which is extracted from a .brep file. The vertices are saved via the t8_cmesh_set_tree_vertices function. Since the internals of this geometry are finely tuned to the .brep file it is recommended to only use it with the t8_cmesh_from_msh_file function.
+
+# Arguments
+* `fileprefix`:\\[in\\] Prefix of a .brep file from which to extract an cad geometry.
+* `name_in`:\\[in\\] The name to give this geometry.
+# Returns
+A pointer to an allocated [`t8_geometry_cad`](@ref) struct, as if the t8_geometry_cad (std::string fileprefix, std::string name) constructor was called.
+### Prototype
+```c
+t8_geometry_cad_c * t8_geometry_cad_new (const char *fileprefix, const char *name_in);
+```
+"""
+function t8_geometry_cad_new(fileprefix, name_in)
+    @ccall libt8.t8_geometry_cad_new(fileprefix::Cstring,
+                                     name_in::Cstring)::Ptr{t8_geometry_cad_c}
+end
+
+"""
+    t8_geometry_cad_destroy(geom)
+
+Destroy a cad geometry that was created with t8_geometry_cad_new.
+
+# Arguments
+* `geom`:\\[in,out\\] A cad geometry. Set to NULL on output.
+### Prototype
+```c
+void t8_geometry_cad_destroy (t8_geometry_cad_c **geom);
+```
+"""
+function t8_geometry_cad_destroy(geom)
+    @ccall libt8.t8_geometry_cad_destroy(geom::Ptr{Ptr{t8_geometry_cad_c}})::Cvoid
+end
+
+"""
     t8_geometry_destroy(geom)
 
 Destroy a geometry object.
@@ -17451,27 +17708,6 @@ t8_geometry_c * t8_geometry_cubed_sphere_new ();
 """
 function t8_geometry_cubed_sphere_new()
     @ccall libt8.t8_geometry_cubed_sphere_new()::Ptr{t8_geometry_c}
-end
-
-"""
-    t8_cmesh_set_tree_vertices(cmesh, gtree_id, vertices, num_vertices)
-
-Set the vertex coordinates of a tree in the cmesh. This is currently inefficient, since the vertices are duplicated for each tree. Eventually this function will be replaced by a more efficient one. It is not allowed to call this function after t8_cmesh_commit. The eclass of the tree has to be set before calling this function.
-
-# Arguments
-* `cmesh`:\\[in,out\\] The cmesh to be updated.
-* `gtree_id`:\\[in\\] The global number of the tree.
-* `vertices`:\\[in\\] An array of 3 doubles per tree vertex.
-* `num_vertices`:\\[in\\] The number of verticess in *vertices*. Must match the number of corners of the tree.
-### Prototype
-```c
-void t8_cmesh_set_tree_vertices (t8_cmesh_t cmesh, const t8_gloidx_t gtree_id, const double *vertices, const int num_vertices);
-```
-"""
-function t8_cmesh_set_tree_vertices(cmesh, gtree_id, vertices, num_vertices)
-    @ccall libt8.t8_cmesh_set_tree_vertices(cmesh::t8_cmesh_t, gtree_id::t8_gloidx_t,
-                                            vertices::Ptr{Cdouble},
-                                            num_vertices::Cint)::Cvoid
 end
 
 # no prototype is found for this function at t8_geometry_lagrange.h:47:1, please use with caution
@@ -17709,48 +17945,9 @@ function t8_get_version_patch()
 end
 
 """
-    getdelim(lineptr, n, delimiter, stream)
-
-### Prototype
-```c
-static ssize_t getdelim (char **lineptr, size_t *n, int delimiter, FILE *stream);
-```
-"""
-function getdelim(lineptr, n, delimiter, stream)
-    @ccall libt8.getdelim(lineptr::Ptr{Cstring}, n::Ptr{Cint}, delimiter::Cint,
-                          stream::Ptr{Cint})::Cint
-end
-
-"""
-    getline(lineptr, n, stream)
-
-### Prototype
-```c
-static ssize_t getline (char **lineptr, size_t *n, FILE *stream);
-```
-"""
-function getline(lineptr, n, stream)
-    @ccall libt8.getline(lineptr::Ptr{Cstring}, n::Ptr{Cint}, stream::Ptr{Cint})::Cint
-end
-
-"""
-    strsep(stringp, delim)
-
-Extract token from string up to a given delimiter.
-
-For a full description see https://linux.die.net/man/3/[`strsep`](@ref)
-
-### Prototype
-```c
-static char * strsep (char **stringp, const char *delim);
-```
-"""
-function strsep(stringp, delim)
-    @ccall libt8.strsep(stringp::Ptr{Cstring}, delim::Cstring)::Cstring
-end
-
-"""
     t8_scheme_new_default()
+
+Return the default scheme implementation of t8code.
 
 ### Prototype
 ```c
@@ -17764,6 +17961,13 @@ end
 """
     t8_eclass_scheme_is_default(scheme, eclass)
 
+Check whether a given eclass\\_scheme is one of the default schemes.
+
+# Arguments
+* `scheme`:\\[in\\] A (pointer to a) scheme
+* `eclass`:\\[in\\] The eclass to check
+# Returns
+True (non-zero) if *scheme* is one of the default schemes, false (zero) otherwise.
 ### Prototype
 ```c
 int t8_eclass_scheme_is_default (const t8_scheme_c *scheme, const t8_eclass_t eclass);
@@ -17938,6 +18142,342 @@ end
 
 """The data container describing a refined element in a refined tree for the vertex element class."""
 const t8_dvertex_t = t8_dvertex
+
+"""
+    t8_norm(vec)
+
+Vector norm.
+
+# Arguments
+* `vec`:\\[in\\] A 3D vector.
+# Returns
+The norm of *vec*.
+### Prototype
+```c
+double t8_norm (const double vec[3]);
+```
+"""
+function t8_norm(vec)
+    @ccall libt8.t8_norm(vec::Ptr{Cdouble})::Cdouble
+end
+
+"""
+    t8_normalize(vec)
+
+Normalize a vector.
+
+# Arguments
+* `vec`:\\[in,out\\] A 3D vector.
+### Prototype
+```c
+void t8_normalize (double vec[3]);
+```
+"""
+function t8_normalize(vec)
+    @ccall libt8.t8_normalize(vec::Ptr{Cdouble})::Cvoid
+end
+
+"""
+    t8_copy(dimensional_in, dimensional_out)
+
+Make a copy of a dimensional object.
+
+# Arguments
+* `dimensional_in`:\\[in\\]
+* `dimensional_out`:\\[out\\]
+### Prototype
+```c
+void t8_copy (const double dimensional_in[3], double dimensional_out[3]);
+```
+"""
+function t8_copy(dimensional_in, dimensional_out)
+    @ccall libt8.t8_copy(dimensional_in::Ptr{Cdouble}, dimensional_out::Ptr{Cdouble})::Cvoid
+end
+
+"""
+    t8_dist(vec_x, vec_y)
+
+Euclidean distance of X and Y.
+
+# Arguments
+* `vec_x`:\\[in\\] A 3D vector.
+* `vec_y`:\\[in\\] A 3D vector.
+# Returns
+The euclidean distance. Equivalent to norm (X-Y).
+### Prototype
+```c
+double t8_dist (const double vec_x[3], const double vec_y[3]);
+```
+"""
+function t8_dist(vec_x, vec_y)
+    @ccall libt8.t8_dist(vec_x::Ptr{Cdouble}, vec_y::Ptr{Cdouble})::Cdouble
+end
+
+"""
+    t8_ax(vec_x, alpha)
+
+Compute X = alpha * X
+
+# Arguments
+* `vec_x`:\\[in,out\\] A 3D vector. On output set to *alpha* * *vec_x*.
+* `alpha`:\\[in\\] A factor.
+### Prototype
+```c
+void t8_ax (double vec_x[3], const double alpha);
+```
+"""
+function t8_ax(vec_x, alpha)
+    @ccall libt8.t8_ax(vec_x::Ptr{Cdouble}, alpha::Cdouble)::Cvoid
+end
+
+"""
+    t8_axy(vec_x, vec_y, alpha)
+
+Compute Y = alpha * X
+
+# Arguments
+* `vec_x`:\\[in\\] A 3D vector.
+* `vec_y`:\\[out\\] On output set to *alpha* * *vec_x*.
+* `alpha`:\\[in\\] A factor.
+### Prototype
+```c
+void t8_axy (const double vec_x[3], double vec_y[3], const double alpha);
+```
+"""
+function t8_axy(vec_x, vec_y, alpha)
+    @ccall libt8.t8_axy(vec_x::Ptr{Cdouble}, vec_y::Ptr{Cdouble}, alpha::Cdouble)::Cvoid
+end
+
+"""
+    t8_axb(vec_x, vec_y, alpha, b)
+
+Y = alpha * X + b
+
+!!! note
+
+    It is possible that vec\\_x = vec\\_y on input to overwrite x
+
+# Arguments
+* `vec_x`:\\[in\\] A 3D vector.
+* `vec_y`:\\[out\\] On input, a 3D vector. On output set to *alpha* * *vec_x* + *b*.
+* `alpha`:\\[in\\] A factor.
+* `b`:\\[in\\] An offset.
+### Prototype
+```c
+void t8_axb (const double vec_x[3], double vec_y[3], const double alpha, const double b);
+```
+"""
+function t8_axb(vec_x, vec_y, alpha, b)
+    @ccall libt8.t8_axb(vec_x::Ptr{Cdouble}, vec_y::Ptr{Cdouble}, alpha::Cdouble,
+                        b::Cdouble)::Cvoid
+end
+
+"""
+    t8_axpy(vec_x, vec_y, alpha)
+
+Y = Y + alpha * X
+
+# Arguments
+* `vec_x`:\\[in\\] A 3D vector.
+* `vec_y`:\\[in,out\\] On input, a 3D vector. On output set *to* vec\\_y + *alpha* * *vec_x*
+* `alpha`:\\[in\\] A factor.
+### Prototype
+```c
+void t8_axpy (const double vec_x[3], double vec_y[3], const double alpha);
+```
+"""
+function t8_axpy(vec_x, vec_y, alpha)
+    @ccall libt8.t8_axpy(vec_x::Ptr{Cdouble}, vec_y::Ptr{Cdouble}, alpha::Cdouble)::Cvoid
+end
+
+"""
+    t8_axpyz(vec_x, vec_y, vec_z, alpha)
+
+Z = Y + alpha * X
+
+# Arguments
+* `vec_x`:\\[in\\] A 3D vector.
+* `vec_y`:\\[in\\] A 3D vector.
+* `vec_z`:\\[out\\] On output set *to* vec\\_y + *alpha* * *vec_x*
+* `alpha`:\\[in\\] A factor for the multiplication of *vec_x*.
+### Prototype
+```c
+void t8_axpyz (const double vec_x[3], const double vec_y[3], double vec_z[3], const double alpha);
+```
+"""
+function t8_axpyz(vec_x, vec_y, vec_z, alpha)
+    @ccall libt8.t8_axpyz(vec_x::Ptr{Cdouble}, vec_y::Ptr{Cdouble}, vec_z::Ptr{Cdouble},
+                          alpha::Cdouble)::Cvoid
+end
+
+"""
+    t8_dot(vec_x, vec_y)
+
+Dot product of X and Y.
+
+# Arguments
+* `vec_x`:\\[in\\] A 3D vector.
+* `vec_y`:\\[in\\] A 3D vector.
+# Returns
+The dot product *vec_x* * *vec_y*
+### Prototype
+```c
+double t8_dot (const double vec_x[3], const double vec_y[3]);
+```
+"""
+function t8_dot(vec_x, vec_y)
+    @ccall libt8.t8_dot(vec_x::Ptr{Cdouble}, vec_y::Ptr{Cdouble})::Cdouble
+end
+
+"""
+    t8_cross_3D(vec_x, vec_y, cross)
+
+Cross product of X and Y
+
+# Arguments
+* `vec_x`:\\[in\\] A 3D vector.
+* `vec_y`:\\[in\\] A 3D vector.
+* `cross`:\\[out\\] On output, the cross product of *vec_x* and *vec_y*.
+### Prototype
+```c
+void t8_cross_3D (const double vec_x[3], const double vec_y[3], double cross[3]);
+```
+"""
+function t8_cross_3D(vec_x, vec_y, cross)
+    @ccall libt8.t8_cross_3D(vec_x::Ptr{Cdouble}, vec_y::Ptr{Cdouble},
+                             cross::Ptr{Cdouble})::Cvoid
+end
+
+"""
+    t8_cross_2D(vec_x, vec_y)
+
+Cross product of X and Y
+
+# Arguments
+* `vec_x`:\\[in\\] A 2D vector.
+* `vec_y`:\\[in\\] A 2D vector.
+# Returns
+The cross product of *vec_x* and *vec_y*.
+### Prototype
+```c
+double t8_cross_2D (const double vec_x[2], const double vec_y[2]);
+```
+"""
+function t8_cross_2D(vec_x, vec_y)
+    @ccall libt8.t8_cross_2D(vec_x::Ptr{Cdouble}, vec_y::Ptr{Cdouble})::Cdouble
+end
+
+"""
+    t8_diff(vec_x, vec_y, diff)
+
+Compute the difference of two vectors.
+
+# Arguments
+* `vec_x`:\\[in\\] A 3D vector.
+* `vec_y`:\\[in\\] A 3D vector.
+* `diff`:\\[out\\] On output, the difference of *vec_x* and *vec_y*.
+### Prototype
+```c
+void t8_diff (const double vec_x[3], const double vec_y[3], double diff[3]);
+```
+"""
+function t8_diff(vec_x, vec_y, diff)
+    @ccall libt8.t8_diff(vec_x::Ptr{Cdouble}, vec_y::Ptr{Cdouble},
+                         diff::Ptr{Cdouble})::Cvoid
+end
+
+"""
+    t8_eq(vec_x, vec_y, tol)
+
+Check the equality of two vectors elementwise
+
+# Arguments
+* `vec_x`:\\[in\\]
+* `vec_y`:\\[in\\]
+* `tol`:\\[in\\]
+# Returns
+true, if the vectors are equal up to *tol*
+### Prototype
+```c
+int t8_eq (const double vec_x[3], const double vec_y[3], const double tol);
+```
+"""
+function t8_eq(vec_x, vec_y, tol)
+    @ccall libt8.t8_eq(vec_x::Ptr{Cdouble}, vec_y::Ptr{Cdouble}, tol::Cdouble)::Cint
+end
+
+"""
+    t8_rescale(vec, new_length)
+
+Rescale a vector to a new length.
+
+# Arguments
+* `vec`:\\[in,out\\] A 3D vector.
+* `new_length`:\\[in\\] New length of the vector.
+### Prototype
+```c
+void t8_rescale (double vec[3], const double new_length);
+```
+"""
+function t8_rescale(vec, new_length)
+    @ccall libt8.t8_rescale(vec::Ptr{Cdouble}, new_length::Cdouble)::Cvoid
+end
+
+"""
+    t8_normal_of_tri(p1, p2, p3, normal)
+
+Compute the normal of a triangle given by its three vertices.
+
+# Arguments
+* `p1`:\\[in\\] A 3D vector.
+* `p2`:\\[in\\] A 3D vector.
+* `p3`:\\[in\\] A 3D vector.
+* `normal`:\\[out\\] vector of the triangle. (Not necessarily of length 1!)
+### Prototype
+```c
+void t8_normal_of_tri (const double p1[3], const double p2[3], const double p3[3], double normal[3]);
+```
+"""
+function t8_normal_of_tri(p1, p2, p3, normal)
+    @ccall libt8.t8_normal_of_tri(p1::Ptr{Cdouble}, p2::Ptr{Cdouble}, p3::Ptr{Cdouble},
+                                  normal::Ptr{Cdouble})::Cvoid
+end
+
+"""
+    t8_orthogonal_tripod(v1, v2, v3)
+
+Compute an orthogonal coordinate system from a given vector.
+
+# Arguments
+* `v1`:\\[in\\] 3D vector.
+* `v2`:\\[out\\] 3D vector.
+* `v3`:\\[out\\] 3D vector.
+### Prototype
+```c
+void t8_orthogonal_tripod (const double v1[3], double v2[3], double v3[3]);
+```
+"""
+function t8_orthogonal_tripod(v1, v2, v3)
+    @ccall libt8.t8_orthogonal_tripod(v1::Ptr{Cdouble}, v2::Ptr{Cdouble},
+                                      v3::Ptr{Cdouble})::Cvoid
+end
+
+"""
+    t8_swap(p1, p2)
+
+Swap the components of two vectors.
+
+# Arguments
+* `p1`:\\[in,out\\] A 3D vector.
+* `p2`:\\[in,out\\] A 3D vector.
+### Prototype
+```c
+void t8_swap (double p1[3], double p2[3]);
+```
+"""
+function t8_swap(p1, p2)
+    @ccall libt8.t8_swap(p1::Ptr{Cdouble}, p2::Ptr{Cdouble})::Cvoid
+end
 
 """
     vtk_file_type

@@ -17606,6 +17606,102 @@ function t8_geometry_zero_destroy(geom)
     @ccall libt8.t8_geometry_zero_destroy(geom::Ptr{Ptr{t8_geometry_c}})::Cvoid
 end
 
+"""
+    t8_is_mpi_enabled()
+
+Query whether t8code was built with MPI.
+
+# Returns
+True if t8code was configured with -DT8CODE\\_ENABLE\\_MPI=ON, false otherwise.
+### Prototype
+```c
+int t8_is_mpi_enabled (void);
+```
+"""
+function t8_is_mpi_enabled()
+    @ccall libt8.t8_is_mpi_enabled()::Cint
+end
+
+"""
+    t8_is_vtk_enabled()
+
+Query whether t8code was built with VTK.
+
+# Returns
+True if t8code was configured with -DT8CODE\\_ENABLE\\_VTK=ON, false otherwise.
+### Prototype
+```c
+int t8_is_vtk_enabled (void);
+```
+"""
+function t8_is_vtk_enabled()
+    @ccall libt8.t8_is_vtk_enabled()::Cint
+end
+
+"""
+    t8_get_vtk_version_used()
+
+Query the VTK version t8code was built with.
+
+# Returns
+The VTK version as "MAJOR.MINOR" if t8code was configured with -DT8CODE\\_ENABLE\\_VTK=ON, NULL otherwise.
+### Prototype
+```c
+const char* t8_get_vtk_version_used (void);
+```
+"""
+function t8_get_vtk_version_used()
+    @ccall libt8.t8_get_vtk_version_used()::Cstring
+end
+
+"""
+    t8_is_occ_enabled()
+
+Query whether t8code was built with OpenCASCADE.
+
+# Returns
+True if t8code was configured with -DT8CODE\\_ENABLE\\_OCC=ON, false otherwise.
+### Prototype
+```c
+int t8_is_occ_enabled (void);
+```
+"""
+function t8_is_occ_enabled()
+    @ccall libt8.t8_is_occ_enabled()::Cint
+end
+
+"""
+    t8_get_occ_version_used()
+
+Query the OpenCASCADE version t8code was built with.
+
+# Returns
+The OpenCASCADE version as "MAJOR.MINOR" if t8code was configured with -DT8CODE\\_ENABLE\\_OCC=ON, NULL otherwise.
+### Prototype
+```c
+const char* t8_get_occ_version_used (void);
+```
+"""
+function t8_get_occ_version_used()
+    @ccall libt8.t8_get_occ_version_used()::Cstring
+end
+
+"""
+    t8_is_eigen_enabled()
+
+Query whether t8code was built with Eigen.
+
+# Returns
+True if t8code was configured with -DT8CODE\\_ENABLE\\_EIGEN=ON, false otherwise.
+### Prototype
+```c
+int t8_is_eigen_enabled (void);
+```
+"""
+function t8_is_eigen_enabled()
+    @ccall libt8.t8_is_eigen_enabled()::Cint
+end
+
 # no prototype is found for this function at t8_version.h:67:1, please use with caution
 """
     t8_get_package_string()

@@ -35,8 +35,8 @@ in the [Usage](#usage) section below.
 
 [T8code.jl](https://github.com/DLR-AMR/T8code.jl) depends on the binary
 distribution of the [`t8code`](https://github.com/DLR-AMR/t8code) library,
-which is available in the Julia package T8code\_jll.jl and which is automatically
-installed as a dependency. The binaries provided by T8code\_jll.jl support MPI
+which is available in the Julia package t8code\_jll.jl and which is automatically
+installed as a dependency. The binaries provided by t8code\_jll.jl support MPI
 and are compiled against the default MPI binaries of MPI.jl. At the time of
 writing, these are the binaries provided by MicrosoftMPI\_jll.jl on Windows and
 MPICH\_jll.jl on all other platforms.
@@ -59,9 +59,12 @@ implementation. This is typically the situation on HPC clusters. If you are
 just using a single workstation, the default installation instructions should
 be sufficient.
 
+When building a custom version of t8code, support for OpenCASCADE can be configured with
+`-DT8CODE_ENABLE_OCC=ON`. See the github workflow `test.yml` for an example.
+
 [T8code.jl](https://github.com/DLR-AMR/T8code.jl) allows using a
 [`t8code`](https://github.com/DLR-AMR/t8code) binary different from the default
-one provided by T8code\_jll.jl.
+one provided by t8code\_jll.jl.
 To enable this, you first need to obtain a local binary installation of
 [`t8code`](https://github.com/DLR-AMR/t8code). Next, you need to configure
 [MPI.jl](https://github.com/JuliaParallel/MPI.jl) to use the same MPI

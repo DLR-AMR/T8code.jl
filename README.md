@@ -187,14 +187,7 @@ See `examples/` for more information on how to use `T8code.jl`.
 
 ## Issues
 
-It is highly recommended to use Julia `v1.9` or newer. Older versions showed
-some issues like extremely long computing times (basically hanging) when
-initializing some structs defined by `t8code`. Nevertheless, most functionality
-has been tested with older Julia versions and should work just fine.
-
-The `compat` entry is set to `julia = "1.6"` for broader support of other
-packages using `T8code.jl`. In the future, this workaround will be dropped when
-Julia `v1.9` (or newer) is more widely established in the community.
+Issues have been observed in the past with Julia version 1.9 and earlier.
 
 ## Authors
 

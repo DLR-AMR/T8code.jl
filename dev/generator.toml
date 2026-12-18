@@ -243,6 +243,8 @@ output_ignorelist = [
   "P4EST_GLOBAL_NOTICEF",
   "P4EST_NOTICE",
   "P4EST_NOTICEF",
+  "t8_extern_c_hack_1",
+  "t8_extern_c_hack_2",
 ]
 
 # Julia's `@enum` do not allow duplicated values, so by default, C enums are translated to

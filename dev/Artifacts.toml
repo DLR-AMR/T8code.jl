@@ -1,10 +1,11 @@
 [[t8code]]
 arch = "x86_64"
-git-tree-sha1 = "7d37c5d231d3caa3cc900adf851c6f2a85159bbb"
+cxxstring_abi = "cxx11"
+git-tree-sha1 = "5db4b4d80e5b3f09cd9cc87c62ddc80d8ee74953"
 libc = "glibc"
 mpi = "mpich"
 os = "linux"
 
     [[t8code.download]]
-    sha256 = "05a95e1f30b33df19b386d33798204b539c53af5b88bbff6fde46b6f8cbbab37"
-    url = "https://github.com/JuliaBinaryWrappers/t8code_jll.jl/releases/download/t8code-v4.0.11+0/t8code.v4.0.11.x86_64-linux-gnu-mpi+mpich.tar.gz"
+    sha256 = "5abcf8fc129e1acb58a444fcad53bc57649b9dec700bf86543eac8f0663f6ba8"
+    url = "https://github.com/JuliaBinaryWrappers/t8code_jll.jl/releases/download/t8code-v4.0.12+0/t8code.v4.0.12.x86_64-linux-gnu-cxx11-mpi+mpich.tar.gz"

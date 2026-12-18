@@ -185,10 +185,6 @@ sc_finalize()
 
 See `examples/` for more information on how to use `T8code.jl`.
 
-## Issues
-
-Issues have been observed in the past with Julia version 1.9 and earlier.
-
 ## Authors
 
 T8code.jl is mainly maintained by [Johannes Markert](https://jmark.de) (German

@@ -30,6 +30,10 @@ end
     end
 end
 
+@testset "occ" begin
+    include("occ/test_occ.jl")
+end
+
 @testset "cmesh" begin
     include("cmesh/test_readmshfile.jl")
 end

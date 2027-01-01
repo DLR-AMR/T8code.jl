@@ -34,18 +34,62 @@ export t8_hex_len
 """
     T8code.uses_mpi()
 
-Is intended to return `true`` if the `t8code` library was compiled with MPI
-enabled. Since T8code.jl currently only supports `t8code` with MPI enabled,
-this always returns `true`.
+Returns `true` if the loaded `t8code` library was compiled with MPI enabled.
 """
-uses_mpi() = true
+uses_mpi() = Libt8.t8_is_mpi_enabled() != 0
+
+"""
+    T8code.uses_vtk()
+
+Returns `true` if the loaded `t8code` library was compiled with VTK enabled.
+"""
+uses_vtk() = Libt8.t8_is_vtk_enabled() != 0
+
+"""
+    T8code.uses_occt()
+
+Returns `true` if the loaded `t8code` library was compiled with OpenCASCADE enabled.
+"""
+uses_occt() = Libt8.t8_is_occ_enabled() != 0
+
+"""
+    T8code.uses_eigen()
+
+Returns `true` if the loaded `t8code` library was compiled with Eigen enabled.
+"""
+uses_eigen() = Libt8.t8_is_eigen_enabled() != 0
+
+# The C functions return NULL if t8code was compiled without the library in question.
+function version_or_nothing(version_string::Cstring)
+    version_string == C_NULL && return nothing
+    return VersionNumber(unsafe_string(version_string))
+end
+
+"""
+    T8code.vtk_version()
+
+Returns the VTK version (major and minor) the loaded `t8code` library was
+compiled with, or `nothing` if it was compiled without VTK.
+"""
+vtk_version() = version_or_nothing(Libt8.t8_get_vtk_version_used())
+
+"""
+    T8code.occt_version()
+
+Returns the OpenCASCADE version (major and minor) the loaded `t8code` library
+was compiled with, or `nothing` if it was compiled without OpenCASCADE.
+"""
+occt_version() = version_or_nothing(Libt8.t8_get_occ_version_used())
 
 """
     T8code.version()
 
 Returns the version of the underlying `t8code` library (*not* of T8code.jl).
 """
-version() = VersionNumber(T8_VERSION_MAJOR, T8_VERSION_MINOR)
+function version()
+    return VersionNumber(Libt8.t8_get_version_major(), Libt8.t8_get_version_minor(),
+                         Libt8.t8_get_version_patch())
+end
 
 const T8CODE_UUID = UUID("d0cc0030-9a40-4274-8435-baadcfd54fa1")
 

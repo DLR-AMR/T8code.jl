@@ -23,6 +23,19 @@ end
     include("test_init.jl")
 end
 
+@testset "linkage" begin
+    @test T8code.version() isa VersionNumber
+    @test T8code.uses_vtk() isa Bool
+    @test T8code.uses_occt() isa Bool
+    @test T8code.uses_eigen() isa Bool
+    @test T8code.uses_vtk() == !isnothing(T8code.vtk_version())
+    @test T8code.uses_occt() == !isnothing(T8code.occt_version())
+    # Only t8code_jll is built with OpenCASCADE; the SYSTEM_MPI CI jobs build t8code without it.
+    if JULIA_MPI_PROVIDER == "JLL_MPI"
+        @test T8code.uses_occt()
+    end
+end
+
 @testset "general" begin
     if !Sys.iswindows()
         # These tests do not work in Windows since the DLL loader does not search for symbols beyond libt8.dll.
